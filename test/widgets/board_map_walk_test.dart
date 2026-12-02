@@ -40,18 +40,22 @@ final _map = BoardMap(
 
 final _theme = LoadedMapTheme(resolveTheme(MapThemeCatalog.classic, const {}));
 
-Widget _view(GameState state, {ValueChanged<bool>? onWalkingChanged}) =>
-    MaterialApp(
-      home: BoardMapView(
-        map: _map,
-        board: _board,
-        theme: _theme,
-        state: state,
-        myId: 'a',
-        onChooseBranch: (_) {},
-        onWalkingChanged: onWalkingChanged,
-      ),
-    );
+Widget _view(
+  GameState state, {
+  ValueChanged<bool>? onWalkingChanged,
+  bool holdWalks = false,
+}) => MaterialApp(
+  home: BoardMapView(
+    map: _map,
+    board: _board,
+    theme: _theme,
+    state: state,
+    myId: 'a',
+    onChooseBranch: (_) {},
+    onWalkingChanged: onWalkingChanged,
+    holdWalks: holdWalks,
+  ),
+);
 
 /// Dónde están los pies del personaje ahora, en píxeles del mundo. El
 /// personaje de Ana está dentro de su `Positioned` (el de más afuera).
@@ -191,5 +195,47 @@ void main() {
     }
     expect(reports, [true, false]);
     expect(waited, greaterThan(500), reason: 'no avisó antes de terminar');
+  });
+
+  testWidgets('con la caminata en espera nadie se mueve hasta que se suelta', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(800, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    GameState at(int position) => GameState(
+      players: {'a': PlayerState(id: 'a', username: 'Ana', position: position)},
+      turnOrder: const ['a'],
+      totalRounds: 5,
+      diamondTileId: 35,
+      phase: GamePhase.rolling,
+    );
+    final reports = <bool>[];
+
+    await tester.pumpWidget(_view(at(0), onWalkingChanged: reports.add));
+    await tester.pump();
+
+    // La partida ya la movió a la casilla 3, pero se espera (cae el dado).
+    await tester.pumpWidget(
+      _view(at(3), onWalkingChanged: reports.add, holdWalks: true),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(_feet(tester), _map.tiles[0]!.anchor);
+    // Mientras espera cuenta como "caminando", para que lo que sigue (el
+    // minijuego) también espere.
+    expect(reports.last, isTrue);
+
+    // Se suelta: camina hasta la casilla 3.
+    await tester.pumpWidget(
+      _view(at(3), onWalkingChanged: reports.add, holdWalks: false),
+    );
+    // Cuadro a cuadro: cada paso empieza en el cuadro que sigue al anterior.
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(_feet(tester), _map.tiles[3]!.anchor);
+    expect(reports.last, isFalse);
   });
 }

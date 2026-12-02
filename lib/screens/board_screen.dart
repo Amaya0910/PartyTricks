@@ -386,6 +386,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                         game: game,
                         myId: me.uid,
                         branchButtons: mapView == null,
+                        // Sin lanzar otra vez hasta que se quite el dado.
+                        rollEnabled: !_diceBusy,
                         onAction: _send,
                         onOpenItems: (mode) => _openItems(me.uid, mode),
                       ),
@@ -445,6 +447,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
       onWalkingChanged: (walking) {
         if (mounted) setState(() => _walkBusy = walking);
       },
+      // Primero el dado: nadie camina hasta que se quita.
+      holdWalks: _diceBusy && !_holdExpired,
     );
   }
 }
@@ -455,6 +459,7 @@ class _Panel extends StatelessWidget {
     required this.game,
     required this.myId,
     required this.branchButtons,
+    required this.rollEnabled,
     required this.onAction,
     required this.onOpenItems,
   });
@@ -468,6 +473,9 @@ class _Panel extends StatelessWidget {
   /// Botones Seguir y Atajo, solo si no se ve el mapa dibujado (en el mapa
   /// se elige con las flechas).
   final bool branchButtons;
+
+  /// El botón de lanzar el dado se puede tocar (no mientras se ve el dado).
+  final bool rollEnabled;
   final void Function(GameAction action) onAction;
 
   /// Abre la tienda del mapa o tu mochila.
@@ -549,7 +557,7 @@ class _Panel extends StatelessWidget {
             flex: 3,
             child: _Button(
               label: 'Lanzar dado',
-              onPressed: () => onAction(RollDice(myId)),
+              onPressed: rollEnabled ? () => onAction(RollDice(myId)) : null,
             ),
           ),
           const SizedBox(width: 8),
@@ -736,7 +744,7 @@ class _Button extends StatelessWidget {
   const _Button({required this.label, required this.onPressed});
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

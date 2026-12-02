@@ -132,6 +132,12 @@ class AppColors {
   /// Fondo de tu fila en la clasificación.
   static const Color resultsMine = Color(0x3345C7FF);
 
+  /// Fondo oscuro del redoble y de los premios, y los dorados del ganador.
+  static const Color resultsNightTop = Color(0xFF2B4F86);
+  static const Color resultsNightBottom = Color(0xFF0B2A5B);
+  static const Color resultsSpotlight = Color(0xFFFFF3B0);
+  static const Color resultsGlow = Color(0xFFFFD86B);
+
   /// Color de cada jugador, en el orden de turnos.
   static const List<Color> players = [
     Color(0xFFD32F2F),

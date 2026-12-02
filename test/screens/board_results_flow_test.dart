@@ -144,7 +144,8 @@ void main() {
       await tester.pump();
 
       expect(find.byType(ResultsScreen), findsOneWidget);
-      expect(find.text('¡Ganaste!'), findsOneWidget);
+      // Empieza por el redoble; el ganador sale unas escenas después.
+      expect(find.text('¡Y los resultados son…!'), findsOneWidget);
       // No queda nada del texto provisional de antes.
       expect(find.textContaining('Partida terminada'), findsNothing);
 

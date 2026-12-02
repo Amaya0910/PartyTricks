@@ -51,12 +51,12 @@ class DiceRollOverlay extends StatefulWidget {
 
 class _DiceRollOverlayState extends State<DiceRollOverlay>
     with SingleTickerProviderStateMixin {
-  static const _duration = Duration(milliseconds: 2400);
+  static const _duration = Duration(milliseconds: 1800);
 
   /// Partes de la animación, de 0 a 1: cae girando, rebota con el número,
   /// se queda y se desvanece.
-  static const _tumbleEnd = 0.40;
-  static const _popEnd = 0.50;
+  static const _tumbleEnd = 0.50;
+  static const _popEnd = 0.60;
   static const _fadeStart = 0.85;
 
   /// Mientras gira pasan caras del 1 a este número.
