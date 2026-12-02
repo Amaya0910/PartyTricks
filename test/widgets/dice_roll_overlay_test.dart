@@ -117,11 +117,11 @@ void main() {
     expect(reports, [true]);
 
     // Todavía cayendo y mostrando el resultado.
-    await tester.pump(const Duration(milliseconds: 2000));
+    await tester.pump(const Duration(milliseconds: 1500));
     expect(reports, [true]);
 
-    // Terminó (2,4 s en total).
-    await tester.pump(const Duration(milliseconds: 500));
+    // Terminó (1,8 s en total).
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     expect(reports, [true, false]);
   });

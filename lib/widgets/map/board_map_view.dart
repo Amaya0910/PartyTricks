@@ -47,6 +47,7 @@ class BoardMapView extends StatefulWidget {
     required this.onChooseBranch,
     this.looks = const {},
     this.onWalkingChanged,
+    this.holdWalks = false,
   });
 
   final BoardMap map;
@@ -66,6 +67,11 @@ class BoardMapView extends StatefulWidget {
   /// quietos (false). Sirve para esperar a que termine la caminata antes de
   /// pasar a lo que sigue (por ejemplo, el minijuego).
   final ValueChanged<bool>? onWalkingChanged;
+
+  /// Mientras sea true, los personajes se quedan donde están aunque la
+  /// partida ya los haya movido (por ejemplo, mientras cae el dado). Al
+  /// pasar a false caminan hasta su casilla.
+  final bool holdWalks;
 
   @override
   State<BoardMapView> createState() => _BoardMapViewState();
@@ -149,7 +155,22 @@ class _BoardMapViewState extends State<BoardMapView>
     theme: widget.theme,
   );
 
-  bool get _anyWalking => _walkers.values.any((walker) => walker.walking);
+  /// El estado al que ya se mandó a caminar a los personajes. Mientras se
+  /// espera ([BoardMapView.holdWalks]) no cambia, y al soltar se camina
+  /// desde él.
+  GameState? _walkedState;
+
+  /// Hay jugadores que todavía no salen hacia su casilla porque se espera.
+  bool get _waitingToWalk =>
+      widget.holdWalks &&
+      widget.state.turnOrder.any(
+        (id) =>
+            _walkers[id] != null &&
+            (widget.state.players[id]?.position ?? 0) != _walkers[id]!.tile,
+      );
+
+  bool get _anyWalking =>
+      _walkers.values.any((walker) => walker.walking) || _waitingToWalk;
 
   /// Lo último que se avisó, para no repetirlo.
   bool _reportedWalking = false;
@@ -192,7 +213,11 @@ class _BoardMapViewState extends State<BoardMapView>
       _scenery = _buildScenery();
     }
     _coins.onRound(widget.state.round);
-    _syncWalkers(previous: oldWidget.state);
+    if (oldWidget.holdWalks && !widget.holdWalks) {
+      _syncWalkers(previous: _walkedState ?? oldWidget.state);
+    } else {
+      _syncWalkers(previous: oldWidget.state);
+    }
   }
 
   @override
@@ -211,6 +236,11 @@ class _BoardMapViewState extends State<BoardMapView>
   /// estado [previous], el que salía de una bifurcación camina por el
   /// camino que eligió y no por el más corto.
   void _syncWalkers({GameState? previous}) {
+    if (widget.holdWalks && _walkers.isNotEmpty) {
+      _reportWalking();
+      return;
+    }
+    _walkedState = widget.state;
     final walk = BoardWalk(widget.board);
     for (final id in widget.state.turnOrder) {
       final position = widget.state.players[id]?.position ?? 0;
